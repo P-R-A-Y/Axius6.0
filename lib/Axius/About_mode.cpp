@@ -9,9 +9,9 @@ const char* About::getName() const {
 
 void About::render() {
     axius->requestDisplayUpdate();
-    axius->drawText("Powered by Axius 6.0", 0);
+    axius->drawTextC("Powered by Axius 6.0", 0);
     
-    axius->drawText("press OK to exit", 4);
+    axius->drawTextC("press OK to exit", 4);
 }
 
 void About::tick() {

@@ -1,4 +1,5 @@
 #include <Axius.h>
+#include <cstring>
 
 extern "C" {
   #include "user_interface.h"
@@ -59,14 +60,14 @@ void Axius::tick() {
     }
 
     if (isListVisible) {
-        if (listItems.empty()) {
+        if (listItemOffsets.empty()) {
             //drawText("list is empty", 0);
             return;
         }
-        if (isKeyPressed(KEYS::UP) && ItemCursor + 1 < listItems.size()) {
+        if (isKeyPressed(KEYS::UP) && ItemCursor + 1 < listItemOffsets.size()) {
             requestDisplayUpdate();
             ItemCursor++;
-            if (listItems.size() > MAX_ITEMS_FIT_IN_SCREEN) {
+            if (listItemOffsets.size() > MAX_ITEMS_FIT_IN_SCREEN) {
                 if (ItemCursor + 1 - listScrollOffset > MAX_ITEMS_FIT_IN_SCREEN) listScrollOffset++;
             }
         }
@@ -74,7 +75,7 @@ void Axius::tick() {
         if (isKeyPressed(KEYS::DOWN) && ItemCursor > 0) {
             requestDisplayUpdate();
             ItemCursor--;
-            if (listItems.size() > MAX_ITEMS_FIT_IN_SCREEN) {
+            if (listItemOffsets.size() > MAX_ITEMS_FIT_IN_SCREEN) {
                 if (ItemCursor + 1 == listScrollOffset) listScrollOffset--;
             }
         }
@@ -92,17 +93,21 @@ void Axius::render() {
     display.clearDisplay();
 
     if (currentState == globalState::FIRSTTICK) {
-        drawText("booting up", 0);
+        drawTextC("booting up", 0);
     } else if (currentState == globalState::INMODE) {
         modes[currentMode]->render();
     }
 
     if (isListVisible) {
-        if (listItems.empty()) {
-            drawText("list is empty", ITEMS_ROW_MARGIN);
+        if (listItemOffsets.empty()) {
+            drawTextC("list is empty", ITEMS_ROW_MARGIN);
         } else {
-            for (uint8_t i = 0; i < min(listItems.size() - listScrollOffset, (std::size_t)MAX_ITEMS_FIT_IN_SCREEN); i++) {
-                drawTextSelector(listItems[i + listScrollOffset], i+ITEMS_ROW_MARGIN, i + listScrollOffset == ItemCursor );
+            for (uint8_t i = 0; i < min(listItemOffsets.size() - listScrollOffset, (std::size_t)MAX_ITEMS_FIT_IN_SCREEN); i++) {
+                drawTextSelectorC(
+                    listTextBuffer.data() + listItemOffsets[i + listScrollOffset],
+                    i + ITEMS_ROW_MARGIN,
+                    i + listScrollOffset == ItemCursor
+                );
             }
         }
     }
@@ -129,9 +134,10 @@ void Axius::tomenu() {
 
     if (isListVisible) closeList();
 
-    listItems.reserve(modes.size());
+    listItemOffsets.reserve(modes.size());
+
     for (Mode* mode : modes) {
-        addListItem(String(mode->getName()));
+        addListItem(mode->getName());
     }
 
     openList();
@@ -314,8 +320,11 @@ void Axius::openList(uint8_t maxLines, uint8_t startRow) {
 }
 
 void Axius::closeList() {
-    listItems.clear();
-    listItems.shrink_to_fit();
+    listTextBuffer.clear();
+    listTextBuffer.shrink_to_fit();
+
+    listItemOffsets.clear();
+    listItemOffsets.shrink_to_fit();
 
     ItemCursor = 0;
     listScrollOffset = 0;
@@ -329,27 +338,36 @@ void Axius::closeList() {
     requestDisplayUpdate();
 }
 
-void Axius::setDisplayingLines(String* params[], uint8_t count) {
-    listItems.reserve(count);
+void Axius::addListItem(const char* param) {
+    if (!param) return;
+
+    uint16_t offset = listTextBuffer.size();
+
+    listItemOffsets.push_back(offset);
+    listTextBuffer.insert(listTextBuffer.end(), param, param + strlen(param) + 1);
+
+    requestDisplayUpdate();
+}
+
+void Axius::setDisplayingLines(const char* const params[], uint8_t count) {
+    listItemOffsets.reserve(listItemOffsets.size() + count);
+
     for (uint8_t i = 0; i < count; i++) {
-        listItems.push_back(*params[i]);
+        addListItem(params[i]);
     }
+
     requestDisplayUpdate();
 }
 
-void Axius::addListItem(String param) {
-    listItems.push_back(param);
-    requestDisplayUpdate();
-}
+void Axius::setDisplayingLines(const std::vector<const char*>& params) {
+    listItemOffsets.reserve(listItemOffsets.size() + params.size());
 
-void Axius::setDisplayingLines(const std::vector<String>& params) {
-    listItems.reserve(params.size());
-    for (const String& s : params) {
-        listItems.push_back(s);
+    for (const char* s : params) {
+        addListItem(s);
     }
+
     requestDisplayUpdate();
 }
-
 
 
 

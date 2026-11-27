@@ -65,41 +65,6 @@ struct MemoryParameter { //параметры (общие)
     bool loaded = false;
 };
 
-
-//default parameters----------------------------------------
-static const uint8_t defaultBrightness = 100;
-static const uint8_t testv = 0;
-
-static ParameterDefinition coreParametersBuiltin[] = {
-    {
-        "display.brightness",
-        MemoryType::UINT8,
-        &defaultBrightness,
-        sizeof(defaultBrightness),
-        0,
-        0,
-        true,
-        LOAD_ON_STARTUP
-    },
-    {
-        "test.value",
-        MemoryType::UINT8,
-        &testv,
-        1,
-        0,
-        0,
-        true,
-        LOAD_ON_STARTUP
-    }
-};
-static ParameterDefinition wrapperParametersBuiltin[] = {}; //TODO придумать когда его заполнять
-
-static const uint8_t coreParameterCount = sizeof(coreParametersBuiltin) / sizeof(coreParametersBuiltin[0]);
-static const uint8_t wrapperParameterCount = 0;
-
-static uint8_t coreParameterCount_onEEPROM = 0;
-static uint8_t wrapperParameterCount_onEEPROM = 0;
-
 static uint8_t SIGNATURE[] = {
     0x42, 0x42, 0x42, 0x42, 0x42,      // (подпись) 42 братуха
     'a', 'x', 'i', 'u', 's',           // (подпись) name 5b max
@@ -217,6 +182,11 @@ public:
         return eeprom.writeBytes(info.valueAddress, (uint8_t*)input, inputSize);   
     }
 
+    template<size_t N>
+    static void initWrapperParameters(ParameterDefinition (&parameters)[N]) {
+        wrapperParametersBuiltin = parameters;
+        wrapperParameterCount = N;
+    }
 private:
     MemoryIndex* memoryMap = nullptr;       //разметка параметров
     MemoryParameter* parameters = nullptr;  //сами параметры
@@ -578,6 +548,32 @@ private:
         Serial.println();
         return false;
     }
+
+
+    //core parameters----------------------------------------
+    inline static ParameterDefinition coreParametersBuiltin[] = {
+        {
+            "display.brightness",
+            MemoryType::UINT8,
+            new const uint8_t(100),
+            1, 0, 0, true, LOAD_ON_STARTUP
+        },
+        {
+            "test.value",
+            MemoryType::UINT8,
+            new const uint8_t(0),
+            1, 0, 0, true, LOAD_ON_STARTUP
+        }
+    };
+
+    inline static ParameterDefinition* wrapperParametersBuiltin = nullptr;
+
+    inline static const uint8_t coreParameterCount = sizeof(coreParametersBuiltin) / sizeof(coreParametersBuiltin[0]);
+
+    inline static uint8_t wrapperParameterCount = 0;
+
+    inline static uint8_t coreParameterCount_onEEPROM = 0;
+    inline static uint8_t wrapperParameterCount_onEEPROM = 0;
 };
 
 #endif

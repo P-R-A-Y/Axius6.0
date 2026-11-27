@@ -21,8 +21,11 @@ void WIFIBeacon::setup() {
     stopAttack();
     axius->beginFreedomWIFI();
     axius->openList();
+    char name[33];
+
     for (uint8_t i = 0; i < ssidCount; i++) {
-        axius->addListItem(Tools::readPROGMEMString(ssidPack[i]));
+        Tools::readPROGMEMCString(ssidPack[i], name, sizeof(name));
+        axius->addListItem(name);
     }
 }
 

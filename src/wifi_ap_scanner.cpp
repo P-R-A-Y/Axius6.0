@@ -10,7 +10,9 @@ const char* WIFIScanner::getName() const {
 
 void WIFIScanner::render() {
     if (state == State::LISTENING) {
-        axius->drawText("chanel:"+String(currentChannel)+" APs:"+String(accessPoints.size()), 0);
+        char buf[35];
+        snprintf(buf, sizeof(buf), "channel:%u APs:%u", currentChannel, accessPoints.size());
+        axius->drawTextC(buf, 0);
     }
 }
 
@@ -58,7 +60,16 @@ void WIFIScanner::tick() {
 
                 accessPoints.push_back(beaconframe);
 
-                axius->addListItem(beaconframe.ssidLen == 0 ? Tools::strmac(beaconframe.mac) : Tools::charArrayToString(beaconframe.ssid, beaconframe.ssidLen));
+                char name[33];
+
+                if (beaconframe.ssidLen == 0) {
+                    Tools::strmac(beaconframe.mac, name);
+                } else {
+                    memcpy(name, beaconframe.ssid, beaconframe.ssidLen);
+                    name[beaconframe.ssidLen] = '\0';
+                }
+
+                axius->addListItem(name);
             }
         }
     }

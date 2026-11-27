@@ -75,9 +75,9 @@ class Axius {
         void openList();
         void openList(uint8_t maxLines, uint8_t startRow);
         void closeList();
-        void setDisplayingLines(String* params[], uint8_t count);
-        void addListItem(String param);
-        void setDisplayingLines(const std::vector<String> &params);
+        void setDisplayingLines(const char* const params[], uint8_t count);
+        void addListItem(const char* param);
+        void setDisplayingLines(const std::vector<const char*>& params);
         bool isItemSelected() { return isSelectionConfirmed; };
         uint8_t getSelectedItemIndex() { isSelectionConfirmed = false; return pickedItemIndex; };
 
@@ -120,7 +120,9 @@ class Axius {
         
 
         //lines display
-        std::vector<String> listItems;
+        std::vector<char> listTextBuffer;
+        std::vector<uint16_t> listItemOffsets;
+        
         uint8_t listScrollOffset = 0;
         uint8_t ItemCursor = 0;
         bool isSelectionConfirmed = false;

@@ -25,6 +25,10 @@ void memorytest::tick() {
 };
 
 void memorytest::render() {
-    axius->drawText("status: "+String(memory.status)+" TP: "+String(testParameterValue), 0);
-    axius->drawText("ok-setup up-TP=21 dwn-readTP", 1);
-};
+    char buf[48];
+
+    snprintf(buf, sizeof(buf), "status: %d TP: %d", memory.status, testParameterValue);
+    axius->drawTextC(buf, 0);
+
+    axius->drawTextC("ok-setup up-TP=21 dwn-readTP", 1);
+}

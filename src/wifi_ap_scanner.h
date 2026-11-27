@@ -35,6 +35,6 @@ private:
 
     std::vector<AccessPoint> accessPoints;
 
-    uint16_t lastChannelJump = 0;
+    uint32_t lastChannelJump = 0;
     uint8_t currentChannel = 1;
 };

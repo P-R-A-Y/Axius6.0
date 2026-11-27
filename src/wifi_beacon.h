@@ -68,7 +68,9 @@ private:
         for (uint8_t i = 0; i < beaconsCount; i++) {
             if (++channel > 14 || i == 0) channel = 1;
             mac[5] = i;
-            packets[i].setProperties(Tools::readPROGMEMString(ssidPack[currentSSID]), applyWPA2, i, mac, cooldown1sec, false);
+            char name[33];
+            Tools::readPROGMEMCString(ssidPack[currentSSID], name, sizeof(name));
+            packets[i].setProperties(name, applyWPA2, i, mac, cooldown1sec, false);
             packets[i].setChannel(channel);
             //packets[i].setMac(mac);
         }

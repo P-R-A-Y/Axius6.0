@@ -1,5 +1,7 @@
 #pragma once
 #include <Arduino.h>
+#include <cstring>
+#include <cstdio>
 
 class Tools {
 public:
@@ -10,6 +12,7 @@ public:
         return memcmp(cur, tar, 6) == 0;
     }
 
+    [[deprecated]]
     static String strmac(uint8_t* mac) {
         String result = "";
         for (int i = 0; i < 6; i++) {
@@ -20,6 +23,11 @@ public:
         return result;
     }
 
+    static void strmac(uint8_t* mac, char* buffer) {
+        snprintf(buffer, 18, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    }
+
+    [[deprecated]]
     static String charArrayToString(char *array, size_t arraySize) {
         String result = "";
         for (size_t i = 0; i < arraySize; i++) {
@@ -32,6 +40,7 @@ public:
         return result;
     }
 
+    [[deprecated]]
     static String uint8ArrayToString(uint8_t *array, size_t arraySize) {
         String result = "";
         for (size_t i = 0; i < arraySize; i++) {
@@ -44,6 +53,7 @@ public:
         return result;
     }
 
+    [[deprecated]]
     static String readPROGMEMString(const char* str) {
         String result;
         char c;
@@ -51,6 +61,18 @@ public:
         result += c;
         }
         return result;
+    }
+
+    static void readPROGMEMCString(const char* str, char* buffer, size_t bufferSize) {
+        size_t i = 0;
+
+        while (i < bufferSize - 1) {
+            char c = pgm_read_byte(str++);
+            if (c == 0) break;
+            buffer[i++] = c;
+        }
+
+        buffer[i] = '\0';
     }
 
     static bool blinkNow(uint16_t timeScale) {
@@ -128,14 +150,39 @@ const uint8_t beaconPacketTemplate[] PROGMEM = {
 
 class BeaconPacketConstructor {
   public:
-    void setProperties(String name, bool wpa2, int8_t hashTagIndex, uint8_t* mac, bool cd1s, bool hashTagIndexBackwards) {
-        name.replace("{i}", String(hashTagIndex));
-        if (name.indexOf("{nohash}") >= 0) {
-            name.replace("{nohash}", "");
-            hashTagIndex = -1;
+    void setProperties(const char* name, bool wpa2, int8_t hashTagIndex, uint8_t* mac, bool cd1s, bool hashTagIndexBackwards) {
+        char nameBuffer[33];
+        char indexText[5];
+
+        snprintf(indexText, sizeof(indexText), "%d", (int)hashTagIndex);
+
+        bool noHash = strstr(name, "{nohash}") != nullptr;
+        if (noHash) hashTagIndex = -1;
+
+        uint8_t nameLen = 0;
+
+        while (*name && nameLen < 32) {
+            if (strncmp(name, "{i}", 3) == 0) {
+                for (uint8_t i = 0; indexText[i] && nameLen < 32; i++) {
+                    nameBuffer[nameLen++] = indexText[i];
+                }
+                name += 3;
+            }
+            else if (strncmp(name, "{nohash}", 8) == 0) {
+                name += 8;
+            }
+            else {
+                nameBuffer[nameLen++] = *name++;
+            }
         }
-        if (hashTagIndex == -1) nameSize = min(name.length(), (uint) 32);
-        else                    nameSize = min(name.length() + 4, (uint) 32);
+
+        nameBuffer[nameLen] = '\0';
+
+        if (hashTagIndex == -1) nameSize = nameLen;
+        else                    nameSize = nameLen > 28 ? 32 : nameLen + 4;
+
+        uint8_t copyLen = nameSize - (hashTagIndex == -1 ? 0 : 4);
+
         packetSize = 109 - 32 + nameSize;
         if (!wpa2) packetSize -= 26;
 
@@ -145,42 +192,48 @@ class BeaconPacketConstructor {
         }
         packet = new uint8_t[packetSize];
 
-        memcpy_P(&packet[0], &beaconPacketTemplate[0], 38);                            // front part
-        memcpy(&packet[10], mac, 6);                                                   // set mac
-        memcpy(&packet[16], mac, 6);                                                   // set mac
-        packet[37] = nameSize;                                                         // set name size
+        memcpy_P(&packet[0], &beaconPacketTemplate[0], 38);
+        memcpy(&packet[10], mac, 6);
+        memcpy(&packet[16], mac, 6);
+        packet[37] = nameSize;
+
         if (cd1s) {
-            packet[32] = 0xe8; 
-            packet[33] = 0x03; 
+            packet[32] = 0xe8;
+            packet[33] = 0x03;
         } else {
-            packet[32] = 0x64; 
-            packet[33] = 0x00; 
+            packet[32] = 0x64;
+            packet[33] = 0x00;
         }
-        if (wpa2) packet[34] = 0x31;                                                   // set wpa enabled
-        else      packet[34] = 0x21;                                                   // set wpa disabled
-        memcpy(&packet[((hashTagIndex > -1 && hashTagIndexBackwards) ? 42 : 38)], &name[0], nameSize - (hashTagIndex == -1 ? 0 : 4));        // set name
+
+        if (wpa2) packet[34] = 0x31;
+        else      packet[34] = 0x21;
+
+        memcpy(&packet[((hashTagIndex > -1 && hashTagIndexBackwards) ? 42 : 38)], nameBuffer, copyLen);
+
         if (hashTagIndex > -1) {
             if (hashTagIndexBackwards) {
-            packet[38 + 0] = pgm_read_byte(&substrings[hashTagIndex]);
-            packet[38 + 1] = pgm_read_byte(&substrings[hashTagIndex + 1]);
-            packet[38 + 2] = '#';
-            packet[38 + 3] = ' ';
+                packet[38] = pgm_read_byte(&substrings[hashTagIndex]);
+                packet[39] = pgm_read_byte(&substrings[hashTagIndex + 1]);
+                packet[40] = '#';
+                packet[41] = ' ';
             } else {
-            packet[38 + nameSize - 4] = ' ';
-            packet[38 + nameSize - 3] = '#';
-            packet[38 + nameSize - 2] = pgm_read_byte(&substrings[hashTagIndex]);
-            packet[38 + nameSize - 1] = pgm_read_byte(&substrings[hashTagIndex + 1]);
+                packet[38 + nameSize - 4] = ' ';
+                packet[38 + nameSize - 3] = '#';
+                packet[38 + nameSize - 2] = pgm_read_byte(&substrings[hashTagIndex]);
+                packet[38 + nameSize - 1] = pgm_read_byte(&substrings[hashTagIndex + 1]);
             }
         }
-        memcpy_P(&packet[38 + nameSize], &beaconPacketTemplate[70], wpa2 ? 39 : 13);   // set back part
-        if (wpa2) packet[34] = 0x31;                                                   // set wpa2
-        else packet[34] = 0x21;                                                        // set no wpa2
+
+        memcpy_P(&packet[38 + nameSize], &beaconPacketTemplate[70], wpa2 ? 39 : 13);
+
+        if (wpa2) packet[34] = 0x31;
+        else      packet[34] = 0x21;
     };
 
     void setChannel(uint8_t c) {
         channel = c;
         packet[82 - 32 + nameSize] = channel;
-    };
+    }
 
     void setMac(uint8_t* mac) {
         memcpy(&packet[10], mac, 6);
@@ -194,11 +247,12 @@ class BeaconPacketConstructor {
     uint8_t getChannel() { return channel; }
 
     void manualDestructPacket() {
-      if (packet) {
-        delete[] packet;
-        packet = nullptr;
-      }
+        if (packet) {
+            delete[] packet;
+            packet = nullptr;
+        }
     }
+
   private:
     uint8_t* packet = nullptr;
     uint8_t nameSize, packetSize, channel;
