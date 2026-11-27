@@ -60,9 +60,15 @@ class Axius {
         void registerMode(Mode* mode);
 
         //textDraw
+        [[deprecated]]
         void drawText(String text, uint8_t row);
         void drawTextC(const char *text, uint8_t row);
+        [[deprecated]]
         void drawTextSelector(String text, uint8_t row, bool isselected);
+        void drawTextSelectorC(const char *text, uint8_t row, bool isSelected);
+        const uint8_t getRowHeight() { return ROW_HEIGHT; };
+        const uint8_t getColumnTopShift() { return COLUMN_TOP_SHIFT; };
+        Adafruit_SSD1306& unsafeGetSSD1306Display() { return display; };
 
         //lines display
         void requestDisplayUpdate() { updateRequested = true; lastScreenUpdate = millis(); };
@@ -78,6 +84,7 @@ class Axius {
         void startSniffing();
         void stopSniffing();
         void beginFreedomWIFI();
+        void endWIFI();
         void setChannel(uint8_t channel);
         bool beaconQueueIsEmpty();
         bool popBeacon(BeaconInfo &result);
@@ -94,6 +101,8 @@ class Axius {
         BeaconInfo beaconQueue[BEACON_BUFFER_SIZE];
         volatile uint8_t queueHead = 0;
         volatile uint8_t queueTail = 0;
+        bool wifiEnabled = true;
+        bool sniffing = false;
 
 
         bool updateRequested = true;

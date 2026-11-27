@@ -21,7 +21,7 @@ void Axius::begin(DisplayType displayType, uint8_t SCL, uint8_t SDA) {
     Wire.setClock(400000);
 
     display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
-
+    display.setTextWrap(false);
     display.clearDisplay();
     
     instance = this;
@@ -140,7 +140,7 @@ void Axius::tomenu() {
     down_key_state = 0;
     ok_key_state = 0;
 
-    stopSniffing();
+    endWIFI(); // WIFI не работает в меню
 
     setAutoScreenUpdate(0);
 }
@@ -151,6 +151,7 @@ void Axius::tomenu() {
 //------------------WIFI METHODS-----------------------------
 
 void Axius::setChannel(uint8_t channel) {
+    if (!wifiEnabled) return;
     wifi_set_channel(channel);
 }
 
@@ -159,28 +160,65 @@ void Axius::sniffCallback(uint8_t* buf, uint16_t len) {
 }
 
 void Axius::beginFreedomWIFI() {
+    if (wifiEnabled) return;
+
     wifi_fpm_do_wakeup();
     wifi_fpm_close();
+
     wifi_set_opmode(STATION_MODE);
+    wifiEnabled = true;
 }
 
 void Axius::startSniffing() {
+    if (sniffing) return;
+
+    if (!wifiEnabled) {
+        wifi_fpm_do_wakeup();
+        wifi_fpm_close();
+        wifi_set_opmode(STATION_MODE);
+        wifiEnabled = true;
+    }
+
     instance = this;
-    wifi_fpm_do_wakeup();
-    wifi_fpm_close();
-    wifi_set_opmode(STATION_MODE);
+
     wifi_station_disconnect();
     wifi_promiscuous_enable(false);
     wifi_set_promiscuous_rx_cb(&Axius::sniffCallback);
     wifi_promiscuous_enable(true);
+
+    sniffing = true;
 }
 
 void Axius::stopSniffing() {
-    wifi_promiscuous_enable(0);
+    if (!sniffing) return;
+
+    wifi_promiscuous_enable(false);
     wifi_set_promiscuous_rx_cb(nullptr);
+
+    sniffing = false;
 
     queueHead = 0;
     queueTail = 0;
+}
+
+void Axius::endWIFI() {
+    if (!wifiEnabled) return;
+
+    stopSniffing();
+
+    wifi_station_disconnect();
+    wifi_set_opmode(NULL_MODE);
+
+    wifiEnabled = false;
+
+    wifi_fpm_set_sleep_type(MODEM_SLEEP_T);
+    yield();
+
+    wifi_fpm_open();
+    yield();
+
+    wifi_fpm_do_sleep(0xFFFFFFF);
+    delay(10);
 }
 
 bool Axius::sendWifiFrame(uint8_t *buf, int len) {
@@ -386,20 +424,22 @@ void Axius::resetKeys() {
 
 //-------------------TEXT DISPLAY-------------------
 
+[[deprecated]]
 void Axius::drawText(String text, uint8_t row) {
     display.setTextColor(WHITE);
     uint8_t y = COLUMN_TOP_SHIFT + row * ROW_HEIGHT;
     display.setCursor(0,y);
-    display.println(text);
+    display.print(text);
 }
 
 void Axius::drawTextC(const char* text, uint8_t row) {
     display.setTextColor(WHITE);
     uint8_t y = COLUMN_TOP_SHIFT + row * ROW_HEIGHT;
     display.setCursor(0,y);
-    display.println(text);
+    display.print(text);
 }
 
+[[deprecated]]
 void Axius::drawTextSelector(String text, uint8_t row, bool isSelected) {
     display.setTextColor(WHITE);
     uint8_t y = COLUMN_TOP_SHIFT + row * ROW_HEIGHT;
@@ -408,5 +448,16 @@ void Axius::drawTextSelector(String text, uint8_t row, bool isSelected) {
         display.drawFastVLine(1, y, 7, WHITE);
     }
     display.setCursor(3,y);
-    display.println(text);
+    display.print(text);
+}
+
+void Axius::drawTextSelectorC(const char* text, uint8_t row, bool isSelected) {
+    display.setTextColor(WHITE);
+    uint8_t y = COLUMN_TOP_SHIFT + row * ROW_HEIGHT;
+    if (isSelected) {
+        display.drawFastVLine(0, y, 7, WHITE);
+        display.drawFastVLine(1, y, 7, WHITE);
+    }
+    display.setCursor(3,y);
+    display.print(text);
 }

@@ -53,6 +53,9 @@ public:
         return result;
     }
 
+    static bool blinkNow(uint16_t timeScale) {
+        return (millis() % timeScale) > (timeScale / 2);
+    }
 private:
     Tools() = delete;
 
