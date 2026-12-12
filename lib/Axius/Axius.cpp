@@ -36,6 +36,7 @@ void Axius::tick() {
 
     if (currentState == globalState::FIRSTTICK) {
         //drawText("booting up", 0);
+        memory.setup();
         tomenu();
         requestDisplayUpdate();
         return;
@@ -64,7 +65,7 @@ void Axius::tick() {
             //drawText("list is empty", 0);
             return;
         }
-        if (isKeyPressed(KEYS::UP) && ItemCursor + 1 < listItemOffsets.size()) {
+        if (isKeyPressed(KEYS::UP) && static_cast<size_t>(ItemCursor) + 1 < listItemOffsets.size()) {
             requestDisplayUpdate();
             ItemCursor++;
             if (listItemOffsets.size() > MAX_ITEMS_FIT_IN_SCREEN) {
@@ -238,7 +239,7 @@ void Axius::onFrame(uint8_t *buf, uint16_t len) {
     if (packet->count != 1) return; //Если вместо одного пришло несколько, хз вроди нужна проверка, а вроди ситуация не очень реалистичная
     uint16_t frameLen = packet->frameLen;  //размер фрейма по итогу
     if (frameLen < 36) return;
-    uint16_t capturedLen = frameLen > 112 ? 112 : frameLen; //если размер неверный изза битого фрейма
+    uint16_t capturedLen = frameLen > 112 ? 112 : frameLen; //если размер неверный, тупо обрезаем до верного
     uint8_t *frame = packet->frame;
 
 
@@ -284,7 +285,7 @@ void Axius::onFrame(uint8_t *buf, uint16_t len) {
     }
 
     uint8_t next = (queueHead + 1) % BEACON_BUFFER_SIZE; //я хз зачем этот код было так усложнять, этот бред собаки не я писал
-    if (next == queueTail) return; //если не влезает - похуй, лишнее
+    if (next == queueTail) return; //если не влезает - вычёркиваем
     beaconQueue[queueHead] = beacon;
     queueHead = next;
 }
@@ -296,7 +297,7 @@ bool Axius::beaconQueueIsEmpty() {
 bool Axius::popBeacon(BeaconInfo &result) {
     if (queueHead == queueTail) return false;
     result = beaconQueue[queueTail];
-    queueTail = (queueTail + 1) % BEACON_BUFFER_SIZE; //толи фентаниловый код толи ЭЙАЙ слоп хз
+    queueTail = (queueTail + 1) % BEACON_BUFFER_SIZE; //толи фентаниловый код толи ИИ слоп хз
 
     return true;
 }
@@ -349,7 +350,7 @@ void Axius::addListItem(const char* param) {
     requestDisplayUpdate();
 }
 
-void Axius::setDisplayingLines(const char* const params[], uint8_t count) {
+void Axius::setDisplayingItems(const char* const params[], uint8_t count) {
     listItemOffsets.reserve(listItemOffsets.size() + count);
 
     for (uint8_t i = 0; i < count; i++) {
@@ -359,7 +360,7 @@ void Axius::setDisplayingLines(const char* const params[], uint8_t count) {
     requestDisplayUpdate();
 }
 
-void Axius::setDisplayingLines(const std::vector<const char*>& params) {
+void Axius::setDisplayingItems(const std::vector<const char*>& params) {
     listItemOffsets.reserve(listItemOffsets.size() + params.size());
 
     for (const char* s : params) {
@@ -442,30 +443,10 @@ void Axius::resetKeys() {
 
 //-------------------TEXT DISPLAY-------------------
 
-[[deprecated]]
-void Axius::drawText(String text, uint8_t row) {
-    display.setTextColor(WHITE);
-    uint8_t y = COLUMN_TOP_SHIFT + row * ROW_HEIGHT;
-    display.setCursor(0,y);
-    display.print(text);
-}
-
 void Axius::drawTextC(const char* text, uint8_t row) {
     display.setTextColor(WHITE);
     uint8_t y = COLUMN_TOP_SHIFT + row * ROW_HEIGHT;
     display.setCursor(0,y);
-    display.print(text);
-}
-
-[[deprecated]]
-void Axius::drawTextSelector(String text, uint8_t row, bool isSelected) {
-    display.setTextColor(WHITE);
-    uint8_t y = COLUMN_TOP_SHIFT + row * ROW_HEIGHT;
-    if (isSelected) {
-        display.drawFastVLine(0, y, 7, WHITE);
-        display.drawFastVLine(1, y, 7, WHITE);
-    }
-    display.setCursor(3,y);
     display.print(text);
 }
 

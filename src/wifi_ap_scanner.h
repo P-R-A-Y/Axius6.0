@@ -10,8 +10,6 @@ public:
     void render() override;
     void setup() override;
     const char* getName() const override;
-    const char* const* getRequiredParameters() override { return nullptr; };
-    uint8_t getRequiredParametersCount() override { return 0; };
 private:
     void exit() {
         state = State::BINDING;

@@ -228,12 +228,12 @@ private:
         return true;
     }
 
-    bool writeWrapperDefaults() { //TODO
-        /*uint16_t address = WRAPPER_START;
+    bool writeWrapperDefaults() { //я откомментировал код и не уверен, рабочий ли он так как не помню как тут все устроено
+        uint16_t address = WRAPPER_START;
         for (uint8_t i = 0; i < wrapperParameterCount; i++) {
-            if (!writeRecord(address, coreParameters[i])) return false;
+            if (!writeRecord(address, wrapperParametersBuiltin[i], true)) return false;
         }
-        WRAPPER_END = address;*/
+        WRAPPER_END = address;
         return true;
     }
 
@@ -263,7 +263,7 @@ private:
 
         if (parameterCount == 0) return;
 
-        memoryMap = new MemoryIndex[MAX_PARAMETER_COUNT]; //ИСПРАВЛЕНО IMPORTANT TODO: нужно расширить размер до (параметры которые ожидает прошивка + параметры которые есть на EEPROM, но которые не ожидаются прошивкой)
+        memoryMap = new MemoryIndex[MAX_PARAMETER_COUNT]; //ИСПРАВЛЕНО! IMPORTANT TODO: нужно расширить размер до (параметры которые ожидает прошивка + параметры которые есть на EEPROM, но которые не ожидаются прошивкой)
         parameters = new MemoryParameter[MAX_PARAMETER_COUNT];
         
         // ошибка выхода за границу блока игнорируется
@@ -342,8 +342,37 @@ private:
             parameterCount++;
         }
 
-        //TODO тоже самое но для недостающих параметров обёртки
+        //Сделано! TODO тоже самое но для недостающих параметров обёртки
+        //работоспособность под вопросом
         
+        for (uint8_t i_builtin = 0; i_builtin < wrapperParameterCount; i_builtin++) {
+            bool found = false;
+            uint8_t builtinWrapperParameterNameSize = min(strlen(wrapperParametersBuiltin[i_builtin].name), (size_t)18);
+            for (uint8_t i_eeprom = 0; i_eeprom < counter; i_eeprom++) {
+                if (memcmp(
+                    memoryMap[i_eeprom].name,
+                    wrapperParametersBuiltin[i_builtin].name,
+                    min(memoryMap[i_eeprom].nameSize, builtinWrapperParameterNameSize)
+                ) == 0) found = true;
+            }
+            if (found) continue; //если в eeprom есть параметр который ожидает увидеть ядро, продолжаем
+            // если искомого параметра нет, нужно добавить и записать
+            memoryMap[parameterCount].address = WRAPPER_END; //IMPORTANT TODO: выходим за рамки массива (строка 230)
+            memoryMap[parameterCount].flags = encodeFlags(wrapperParametersBuiltin[i_builtin].type, wrapperParametersBuiltin[i_builtin].flags, false);
+            memoryMap[parameterCount].isCoreParameter = false;
+            memoryMap[parameterCount].isOnEEPROM = true; //после выполнения записи
+            memoryMap[parameterCount].nameSize = builtinWrapperParameterNameSize;
+            memoryMap[parameterCount].valueSize = wrapperParametersBuiltin[i_builtin].valueSize;
+            memcpy(memoryMap[parameterCount].name, wrapperParametersBuiltin[i_builtin].name, builtinWrapperParameterNameSize);
+            memoryMap[parameterCount].type = wrapperParametersBuiltin[i_builtin].type;
+            uint16_t WRAPPER_END_before = WRAPPER_END;
+            writeRecord(WRAPPER_END, wrapperParametersBuiltin[i_builtin], true); //CORE_END увеличивается по мере заполнения новыми записями
+            memoryMap[parameterCount].recordSize = WRAPPER_END - WRAPPER_END_before; //размер всей записи на EEPROM
+            memoryMap[parameterCount].valueAddress = wrapperParametersBuiltin[i_builtin].valueAddress; //адрес значения. заполняется в writeRecord
+            memoryMap[parameterCount].defaultValueAddress = wrapperParametersBuiltin[i_builtin].defaultValueAddress; //адрес стандартного значения. заполняется в writeRecord
+
+            parameterCount++;
+        }
 
         //-------------------
 
@@ -569,9 +598,7 @@ private:
     inline static ParameterDefinition* wrapperParametersBuiltin = nullptr;
 
     inline static const uint8_t coreParameterCount = sizeof(coreParametersBuiltin) / sizeof(coreParametersBuiltin[0]);
-
     inline static uint8_t wrapperParameterCount = 0;
-
     inline static uint8_t coreParameterCount_onEEPROM = 0;
     inline static uint8_t wrapperParameterCount_onEEPROM = 0;
 };

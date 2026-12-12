@@ -3,6 +3,11 @@
 
 Axius axius;
 
+static ParameterDefinition shimmerParametersBuiltin[] = {
+    // [name] [type] [default value object] [value size bytes] [0] [0] [is core parameter] [load state]
+    { "flashlight.pwm", MemoryType::UINT8, new const uint8_t(5), 1, 0, 0, false, LOAD_ON_STARTUP},
+};
+
 #include "wifi_ap_scanner.h"
 WIFIScanner scanner(&axius, 0x0000);
 
@@ -16,7 +21,8 @@ Flashlight flashlight(&axius, 0x0002);
 
 //multiname beacon spam
 
-//IR hack
+#include "ir_remote.h"
+IrRemoteMod irremote(&axius, 0x0003);
 
 //Ibutton hack
 
@@ -28,21 +34,23 @@ Flashlight flashlight(&axius, 0x0002);
 memorytest mt(&axius);*/
 
 void setup() {
-  Serial.begin(115200);
-  
-  axius.setKeys(D2, D1, D7);
-  axius.begin(DisplayType::SSD1306, D6, D5);
+    Serial.begin(115200);
+    
+    axius.setKeys(D2, D1, D7);
+    axius.begin(DisplayType::SSD1306, D6, D5);
+    axius.memory.initWrapperParameters(shimmerParametersBuiltin);
 
-  axius.registerMode(&scanner);
-  axius.registerMode(&beacon);
-  axius.registerMode(&flashlight);
-  //axius.registerMode(&mt);
+    axius.registerMode(&scanner);
+    axius.registerMode(&beacon);
+    axius.registerMode(&flashlight);
+    axius.registerMode(&irremote);
+    
 }
 
 void loop() {
-  axius.tick();
+    axius.tick();
 
-  axius.render();
+    axius.render();
 
-  axius.endTick();
+    axius.endTick();
 }

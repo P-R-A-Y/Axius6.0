@@ -13,7 +13,7 @@
 
 //prebuilt modes
 #include "About_mode.h"
-//#include "Memory.h"
+#include "Memory.h"
 
 enum class DisplayType {
     SSD1306
@@ -45,7 +45,7 @@ struct SnifferBuf2 {
 
 class Axius {
     public:
-        Axius() : display(Adafruit_SSD1306(128, 64, &Wire, -1)), aboutMode(this, 0xAA00)/*, memory()*/ {};
+        Axius() : memory(), display(Adafruit_SSD1306(128, 64, &Wire, -1)), aboutMode(this, 0xAA00) {};
         void begin(DisplayType displayType, uint8_t scl, uint8_t sda);
         void tick(); //begin tick
         void render();
@@ -60,11 +60,7 @@ class Axius {
         void registerMode(Mode* mode);
 
         //textDraw
-        [[deprecated]]
-        void drawText(String text, uint8_t row);
         void drawTextC(const char *text, uint8_t row);
-        [[deprecated]]
-        void drawTextSelector(String text, uint8_t row, bool isselected);
         void drawTextSelectorC(const char *text, uint8_t row, bool isSelected);
         const uint8_t getRowHeight() { return ROW_HEIGHT; };
         const uint8_t getColumnTopShift() { return COLUMN_TOP_SHIFT; };
@@ -75,9 +71,9 @@ class Axius {
         void openList();
         void openList(uint8_t maxLines, uint8_t startRow);
         void closeList();
-        void setDisplayingLines(const char* const params[], uint8_t count);
+        void setDisplayingItems(const char* const params[], uint8_t count);
         void addListItem(const char* param);
-        void setDisplayingLines(const std::vector<const char*>& params);
+        void setDisplayingItems(const std::vector<const char*>& params);
         bool isItemSelected() { return isSelectionConfirmed; };
         uint8_t getSelectedItemIndex() { isSelectionConfirmed = false; return pickedItemIndex; };
 
@@ -91,7 +87,7 @@ class Axius {
         bool sendWifiFrame(uint8_t *buf, int len);
 
         static Axius* instance;
-        //Memory memory;
+        Memory memory;
 
         const uint8_t DEAFULT_MAX_ITEMS_FIT_IN_SCREEN = 5;
     private:
@@ -122,7 +118,7 @@ class Axius {
         //lines display
         std::vector<char> listTextBuffer;
         std::vector<uint16_t> listItemOffsets;
-        
+
         uint8_t listScrollOffset = 0;
         uint8_t ItemCursor = 0;
         bool isSelectionConfirmed = false;

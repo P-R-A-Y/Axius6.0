@@ -12,9 +12,6 @@ public:
     digitalWrite(laserpin, LOW);
   };
 
-  const char* const* getRequiredParameters() override { return nullptr; };
-  uint8_t getRequiredParametersCount() override { return 0; };
-
   void setup() override {
     //axius->endWIFI();
     // TODO pwm = axius->.getParameterByte("flashlight_pwm", pwmLevels);
