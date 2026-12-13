@@ -7,7 +7,7 @@
 
 #define IR_SEND_PIN D0
 
-#include "TV_IR_DATAMINE.h"
+#include "TV_IR_DATAMINE.h" // Это дерьмо сжирает 40% памяти прошивки, это просто пиздец
 
 IRsend irsend(IR_SEND_PIN);
 
@@ -122,7 +122,7 @@ public:
     RemContrlsMax = sizeof(remoteControls) / sizeof(remoteControls[0]);
     state = 0;
     ButtonCursor = 0;
-    axius->endWIFI();
+    axius->wifi.endWIFI();
   };
 
   const char* getName() const {

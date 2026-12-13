@@ -19,7 +19,7 @@ const char* ssidPack[] PROGMEM = {
 
 void WIFIBeacon::setup() {
     stopAttack();
-    axius->beginFreedomWIFI();
+    axius->wifi.beginFreedomWIFI();
     axius->openList();
     char name[33];
 
@@ -31,7 +31,7 @@ void WIFIBeacon::setup() {
 
 void WIFIBeacon::render() {
     if (state == State::ATTACK) {
-        axius->drawTextC("> ATTACK <", 0);
+        axius->drawTextCenterC("> ATTACK <", 0);
         
         if (exitscreen) axius->drawTextC("exit? [OK] - confirm", 4);
         else            axius->drawTextC("[OK] - exit", 4);
@@ -87,10 +87,10 @@ void WIFIBeacon::attackTick() {
         lastAttackSend = millis();
 
         for (uint8_t i = 0; i < beaconsCount; i++) {
-            axius->setChannel(packets[i].getChannel());
+            axius->wifi.setChannel(packets[i].getChannel());
             
             for (int k = 0; k < 3; k++) {
-                bool sent = axius->sendWifiFrame(packets[i].getBytes(), packets[i].getPacketSize());
+                bool sent = axius->wifi.sendWifiFrame(packets[i].getBytes(), packets[i].getPacketSize());
 
                 if (applyWPA2) delay(2);
                 else delay(1);

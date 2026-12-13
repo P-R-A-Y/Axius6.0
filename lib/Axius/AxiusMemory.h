@@ -1,4 +1,3 @@
-#include <Arduino.h>
 #include "EEPROM24C256.h"
 
 #ifndef Memory_h

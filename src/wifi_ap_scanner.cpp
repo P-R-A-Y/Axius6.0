@@ -22,13 +22,13 @@ void WIFIScanner::tick() {
 
         axius->openList(axius->DEAFULT_MAX_ITEMS_FIT_IN_SCREEN-1, 1);
 
-        axius->startSniffing();
+        axius->wifi.startSniffing();
         state = State::LISTENING;
     } else if (state == State::LISTENING) {
         if (millis() - lastChannelJump > 310) {
             lastChannelJump = millis();
             if (++currentChannel >= WIFI_CHANNEL_MAX) currentChannel = WIFI_CHANNEL_MIN;
-            axius->setChannel(currentChannel);
+            axius->wifi.setChannel(currentChannel);
             axius->requestDisplayUpdate();
         }
 
@@ -37,9 +37,9 @@ void WIFIScanner::tick() {
             axius->tomenu();
         }
 
-        if (!axius->beaconQueueIsEmpty()) {
+        if (!axius->wifi.beaconQueueIsEmpty()) {
             BeaconInfo beacon;
-            while (axius->popBeacon(beacon)) {
+            while (axius->wifi.popBeacon(beacon)) {
                 bool found = false;
                 for (uint16_t i = 0; i < accessPoints.size(); i++) {
                     if (Tools::isSameMac(accessPoints[i].mac, beacon.ap_mac)) {

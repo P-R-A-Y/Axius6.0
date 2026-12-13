@@ -13,7 +13,8 @@
 
 //prebuilt modes
 #include "About_mode.h"
-#include "Memory.h"
+#include "AxiusMemory.h"
+#include "AxiusWIFI.h"
 
 enum class DisplayType {
     SSD1306
@@ -25,22 +26,6 @@ enum class globalState {
 
 enum class KEYS {
     OK, UP, DOWN, X, Y, Z
-};
-
-struct BeaconInfo {
-    uint8_t ap_mac[6];
-    uint8_t target_mac[6];
-    uint8_t channel;
-    int8_t  rssi;
-    char    ssid[33];
-    uint8_t ssidLen;
-};
-
-struct SnifferBuf2 {
-    uint8_t rxControl[12];
-    uint8_t frame[112];
-    uint16_t count;
-    uint16_t frameLen;
 };
 
 class Axius {
@@ -61,12 +46,13 @@ class Axius {
 
         //textDraw
         void drawTextC(const char *text, uint8_t row);
+        void drawTextCenterC(const char *text, uint8_t row);
         void drawTextSelectorC(const char *text, uint8_t row, bool isSelected);
         const uint8_t getRowHeight() { return ROW_HEIGHT; };
         const uint8_t getColumnTopShift() { return COLUMN_TOP_SHIFT; };
         Adafruit_SSD1306& unsafeGetSSD1306Display() { return display; };
 
-        //lines display
+        //items display
         void requestDisplayUpdate() { updateRequested = true; lastScreenUpdate = millis(); };
         void openList();
         void openList(uint8_t maxLines, uint8_t startRow);
@@ -77,30 +63,12 @@ class Axius {
         bool isItemSelected() { return isSelectionConfirmed; };
         uint8_t getSelectedItemIndex() { isSelectionConfirmed = false; return pickedItemIndex; };
 
-        void startSniffing();
-        void stopSniffing();
-        void beginFreedomWIFI();
-        void endWIFI();
-        void setChannel(uint8_t channel);
-        bool beaconQueueIsEmpty();
-        bool popBeacon(BeaconInfo &result);
-        bool sendWifiFrame(uint8_t *buf, int len);
-
         static Axius* instance;
         Memory memory;
+        AxiusWIFI wifi;
 
         const uint8_t DEAFULT_MAX_ITEMS_FIT_IN_SCREEN = 5;
     private:
-        static void sniffCallback(uint8_t *buf, uint16_t len);
-        void onFrame(uint8_t* buf, uint16_t len);
-        const static uint8_t BEACON_BUFFER_SIZE = 32;
-        BeaconInfo beaconQueue[BEACON_BUFFER_SIZE];
-        volatile uint8_t queueHead = 0;
-        volatile uint8_t queueTail = 0;
-        bool wifiEnabled = true;
-        bool sniffing = false;
-
-
         bool updateRequested = true;
         bool frameReady = false;
 
