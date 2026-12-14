@@ -30,7 +30,7 @@ enum class KEYS {
 
 class Axius {
     public:
-        Axius() : memory(), display(Adafruit_SSD1306(128, 64, &Wire, -1)), aboutMode(this, 0xAA00) {};
+        Axius() : wifi(), memory(wifi.prefix), display(Adafruit_SSD1306(128, 64, &Wire, -1)), aboutMode(this, 0xAA00) {};
         void begin(DisplayType displayType, uint8_t scl, uint8_t sda);
         void tick(); //begin tick
         void render();
@@ -64,8 +64,8 @@ class Axius {
         uint8_t getSelectedItemIndex() { isSelectionConfirmed = false; return pickedItemIndex; };
 
         static Axius* instance;
-        Memory memory;
         AxiusWIFI wifi;
+        Memory memory;
 
         const uint8_t DEAFULT_MAX_ITEMS_FIT_IN_SCREEN = 5;
     private:

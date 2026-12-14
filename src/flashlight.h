@@ -13,8 +13,8 @@ public:
   };
 
   void setup() override {
-    //axius->endWIFI();
-    // TODO pwm = axius->.getParameterByte("flashlight_pwm", pwmLevels);
+    axius->wifi.endWIFI();
+    axius->memory.getParameter("flashlight.pwm", &pwm, 1);
     analogWrite(ledpin, 0);
     digitalWrite(laserpin, LOW);
   }
@@ -77,7 +77,7 @@ public:
       } else if (cursor == 4) {
         inPwm = !inPwm;
         if (!inPwm) {
-          // TODO axius->MGR.setParameterByte("flashlight_pwm", pwm);
+          axius->memory.setParameter("flashlight.pwm", &pwm, 1);
         }
       }
     }

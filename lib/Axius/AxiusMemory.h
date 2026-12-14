@@ -70,7 +70,7 @@ static uint8_t SIGNATURE[] = {
     0x00,                              // coreParameterCount on EEPROM
     0x00,                              // wrapperParameterCount on EEPROM
     0x00, 0x00, 0x00, 0x00, 0x00,      // 
-    0xFA, 0xBA, 0xCA, 0xBA, 0x08, 0x01 // password
+    0x00, 0x00, 0x00, 0x00, 0x08, 0x01 // password
 };
 
 class Memory {
@@ -94,28 +94,30 @@ public:
     EEPROM24C256 eeprom;
     uint16_t status = 0;
 
-    Memory() : eeprom() {};
+    Memory(const uint8_t* passwd) : eeprom() {
+        memcpy(&SIGNATURE[17], passwd, 4);
+    };
 
     void setup() {
         status = 1;
         if (isBlank()) {
-            Serial.println("disk is blank");
+            //Serial.println("disk is blank");
             if (!formatBlankDisk()) {
-                Serial.println("no formatting");
+                //Serial.println("no formatting");
                 status = 2;
                 return;
             }
-            Serial.println("formatted");
+            //Serial.println("formatted");
         }
 
         if (!readMetadata()) {
-            Serial.println("cant read metadata");
+            //Serial.println("cant read metadata");
             status = 3;
             return;
         }
-        Serial.println("mapping...");
+        //Serial.println("mapping...");
         mapParametersFromEEPROM();
-        Serial.println("svvag");
+        //Serial.println("swag");
         status = 4;
     }
 
@@ -155,6 +157,7 @@ public:
         if (outputSize < info.valueSize) return false;
 
         memcpy(output, parameters[index].value, info.valueSize);
+
         return true;
     }
 
@@ -328,9 +331,12 @@ private:
             memoryMap[parameterCount].flags = encodeFlags(coreParametersBuiltin[i_builtin].type, coreParametersBuiltin[i_builtin].flags, false);
             memoryMap[parameterCount].isCoreParameter = true;
             memoryMap[parameterCount].isOnEEPROM = true; //после выполнения записи
+
             memoryMap[parameterCount].nameSize = builtinCoreParameterNameSize;
             memoryMap[parameterCount].valueSize = coreParametersBuiltin[i_builtin].valueSize;
             memcpy(memoryMap[parameterCount].name, coreParametersBuiltin[i_builtin].name, builtinCoreParameterNameSize);
+            memoryMap[parameterCount].name[builtinCoreParameterNameSize] = '\0';
+
             memoryMap[parameterCount].type = coreParametersBuiltin[i_builtin].type;
             uint16_t CORE_END_before = CORE_END;
             writeRecord(CORE_END, coreParametersBuiltin[i_builtin], true); //CORE_END увеличивается по мере заполнения новыми записями
@@ -341,17 +347,16 @@ private:
             parameterCount++;
         }
 
-        //Сделано! TODO тоже самое но для недостающих параметров обёртки
         //работоспособность под вопросом
         
         for (uint8_t i_builtin = 0; i_builtin < wrapperParameterCount; i_builtin++) {
             bool found = false;
             uint8_t builtinWrapperParameterNameSize = min(strlen(wrapperParametersBuiltin[i_builtin].name), (size_t)18);
-            for (uint8_t i_eeprom = 0; i_eeprom < counter; i_eeprom++) {
+            for (uint8_t i_eeprom = 0; i_eeprom < counter2; i_eeprom++) {
                 if (memcmp(
-                    memoryMap[i_eeprom].name,
+                    memoryMap[counter + i_eeprom].name,
                     wrapperParametersBuiltin[i_builtin].name,
-                    min(memoryMap[i_eeprom].nameSize, builtinWrapperParameterNameSize)
+                    min(memoryMap[counter + i_eeprom].nameSize, builtinWrapperParameterNameSize)
                 ) == 0) found = true;
             }
             if (found) continue; //если в eeprom есть параметр который ожидает увидеть ядро, продолжаем
@@ -360,9 +365,12 @@ private:
             memoryMap[parameterCount].flags = encodeFlags(wrapperParametersBuiltin[i_builtin].type, wrapperParametersBuiltin[i_builtin].flags, false);
             memoryMap[parameterCount].isCoreParameter = false;
             memoryMap[parameterCount].isOnEEPROM = true; //после выполнения записи
+
             memoryMap[parameterCount].nameSize = builtinWrapperParameterNameSize;
             memoryMap[parameterCount].valueSize = wrapperParametersBuiltin[i_builtin].valueSize;
             memcpy(memoryMap[parameterCount].name, wrapperParametersBuiltin[i_builtin].name, builtinWrapperParameterNameSize);
+            memoryMap[parameterCount].name[builtinWrapperParameterNameSize] = '\0';
+
             memoryMap[parameterCount].type = wrapperParametersBuiltin[i_builtin].type;
             uint16_t WRAPPER_END_before = WRAPPER_END;
             writeRecord(WRAPPER_END, wrapperParametersBuiltin[i_builtin], true); //CORE_END увеличивается по мере заполнения новыми записями
@@ -392,7 +400,10 @@ private:
         // Загружаем содержимое параметров с флагом LOAD_ON_STARTUP.
         for (uint8_t i = 0; i < parameterCount; i++) {
             if (isDead(memoryMap[i].flags)) continue;
-
+            /*Serial.println("------------------");
+            Serial.println(memoryMap[i].name);
+            Serial.println(shouldLoadOnStartup(memoryMap[i].flags));
+            Serial.println(memoryMap[i].flags);*/
             if (shouldLoadOnStartup(memoryMap[i].flags)) {
                 loadParameter(i); // игнорируем ошибку считывания
             }

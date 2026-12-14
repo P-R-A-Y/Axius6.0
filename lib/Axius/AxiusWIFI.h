@@ -30,6 +30,9 @@ class AxiusWIFI {
         bool popBeacon(BeaconInfo &result);
         bool sendWifiFrame(uint8_t *buf, int len);
 
+        //FABACABA - old prefix
+        //DECADE03 - new
+        const uint8_t prefix[6] = {0xDE, 0xCA, 0xDE, 0x03, 0x00, 0x00};
     private:
         static void sniffCallback(uint8_t* buf, uint16_t len);
         static void onFrame(uint8_t* buf, uint16_t len);

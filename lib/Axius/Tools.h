@@ -27,6 +27,10 @@ public:
         snprintf(buffer, 18, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     }
 
+    static void strmac(const uint8_t* mac, char* buffer) {
+        snprintf(buffer, 18, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    }
+
     [[deprecated]]
     static String charArrayToString(char *array, size_t arraySize) {
         String result = "";

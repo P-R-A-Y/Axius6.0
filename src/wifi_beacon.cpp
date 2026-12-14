@@ -2,27 +2,26 @@
 #include <Axius.h>
 #include <Tools.h>
 
-const uint8_t ssidCount PROGMEM = 9;
+const uint8_t ssidCount PROGMEM = 8;
 const char* ssidPack[] PROGMEM = {
-  "www.pray-xdd.ru",
-  "DESTROYTHISWORLD",
-  "R A Z' E B A T O R",
+    "www.pray-xdd.ru",
+    "DESTROYTHISWORLD",
+    "R A Z' E B A T O R",
 
-  "И3И ИHET {i}",
-  "TOILET SPY CAM {i}",
-  "Y MEHЯ {i} IQ",
+    "И3И ИHET {i}",
+    "TOILET SPY CAM {i}",
+    "Y MEHЯ {i} IQ",
 
-  "𓀿 <- saddam hussein", 
-  "42 БРАТУХА",
-  "FUCKYOUWIFI"
+    "𓀿 <- saddam hussein",
+    "42 БРАТУХА",
 };
 
 void WIFIBeacon::setup() {
-    stopAttack();
     axius->wifi.beginFreedomWIFI();
-    axius->openList();
-    char name[33];
 
+    axius->openList();
+
+    char name[33];
     for (uint8_t i = 0; i < ssidCount; i++) {
         Tools::readPROGMEMCString(ssidPack[i], name, sizeof(name));
         axius->addListItem(name);
@@ -32,7 +31,7 @@ void WIFIBeacon::setup() {
 void WIFIBeacon::render() {
     if (state == State::ATTACK) {
         axius->drawTextCenterC("> ATTACK <", 0);
-        
+
         if (exitscreen) axius->drawTextC("exit? [OK] - confirm", 4);
         else            axius->drawTextC("[OK] - exit", 4);
     }
@@ -44,59 +43,40 @@ void WIFIBeacon::tick() {
             currentSSID = axius->getSelectedItemIndex();
             axius->closeList();
             axius->setAutoScreenUpdate(1000);
-            beginAttack();
+
+            char name[33];
+            Tools::readPROGMEMCString(ssidPack[currentSSID], name, sizeof(name));
+
+            attack_module->begin_singlenamewifispam(name);
+
+            state = State::ATTACK;
+
             axius->requestDisplayUpdate();
             axius->resetKeys();
         }
-    } else if (state == State::ATTACK) {
-        attackTick();
+    }
+    else if (state == State::ATTACK) {
+        attack_module->tick();
 
-        if (millis() - exitscreenConfirmTime > 1500)  {
+        if (millis() - exitscreenConfirmTime > 1500) {
             exitscreen = false;
             axius->requestDisplayUpdate();
         }
 
         if (axius->isKeyPressed(KEYS::OK)) {
             axius->requestDisplayUpdate();
+
             if (exitscreen) {
-                stopAttack();
+                attack_module->stop_singlenamewifispam();
+                state = State::PICK_NAMEPACK;
                 axius->tomenu();
-            } else {
+            }
+            else {
                 exitscreenConfirmTime = millis();
                 exitscreen = true;
             }
         }
 
         axius->resetKeys();
-    }
-}
-
-void WIFIBeacon::attackTick() {
-    if (millis() - lastMacUpdate > 15000) {
-        lastMacUpdate = millis();
-
-        macSpecialByte++;
-        for (uint8_t i = 0; i < beaconsCount; i++) {
-            mac[4] = macSpecialByte;
-            mac[5] = i;
-            packets[i].setMac(mac);
-        }
-    }
-
-    if (millis() - lastAttackSend > (cooldown1sec ? 1000 : 100)) {
-        lastAttackSend = millis();
-
-        for (uint8_t i = 0; i < beaconsCount; i++) {
-            axius->wifi.setChannel(packets[i].getChannel());
-            
-            for (int k = 0; k < 3; k++) {
-                bool sent = axius->wifi.sendWifiFrame(packets[i].getBytes(), packets[i].getPacketSize());
-
-                if (applyWPA2) delay(2);
-                else delay(1);
-
-                if (sent) break;
-            }
-        }
     }
 }

@@ -1,9 +1,11 @@
 #include <Arduino.h>
 #include <Axius.h>
+#include "wifi_attacks.h"
 
 Axius axius;
+wifi_attacks attack_module_(&axius);
 
-static ParameterDefinition shimmerParametersBuiltin[] = { //
+static ParameterDefinition shimmerParametersBuiltin[] = {
     //[name]            [type]             [default value object] [value size bytes] [0] [0] [is core parameter] [load state]
     { "flashlight.pwm", MemoryType::UINT8, new const uint8_t(5),  1,                 0,  0,  false,              LOAD_ON_STARTUP},
 };
@@ -12,7 +14,7 @@ static ParameterDefinition shimmerParametersBuiltin[] = { //
 WIFIScanner scanner(&axius, 0x0000); //TODO add device collector
 
 #include "wifi_beacon.h"
-WIFIBeacon beacon(&axius, 0x0001); //TODO startup first, config later
+WIFIBeacon beacon(&axius, 0x0001, &attack_module_); //TODO startup first, config later
 
 #include "flashlight.h"
 Flashlight flashlight(&axius, 0x0002); 
