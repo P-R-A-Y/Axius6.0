@@ -18,8 +18,6 @@ void Axius::begin(DisplayType displayType, uint8_t SCL, uint8_t SDA) {
     display.clearDisplay();
     
     instance = this;
-
-    registerMode(&aboutMode);
     //tomenu();
 }
 
@@ -28,6 +26,7 @@ void Axius::tick() {
 
     if (currentState == globalState::FIRSTTICK) {
         //drawText("booting up", 0);
+        registerMode(&aboutMode);
         memory.setup();
         tomenu();
         requestDisplayUpdate();
@@ -36,6 +35,9 @@ void Axius::tick() {
     if (currentState == globalState::MAINMENU) {
         //requestDisplayUpdate();
         if (isItemSelected()) {
+            memory.setParameter("menu.cursor", &ItemCursor, 1);
+            memory.setParameter("menu.offset", &listScrollOffset, 1);
+
             currentMode = getSelectedItemIndex();
             currentState = globalState::INMODE;
             closeList();
@@ -133,6 +135,18 @@ void Axius::tomenu() {
         addListItem(mode->getName());
     }
 
+    uint8_t cursor = 0, offset = 0;
+    memory.getParameter("menu.cursor", &cursor, 1);
+    memory.getParameter("menu.offset", &offset, 1);
+    /*Serial.println("========");
+    Serial.println(cursor);
+    Serial.println(offset);*/
+    /*if (cursor > modes.size()) {
+        cursor = 0;
+        offset = 0;
+    }*/
+    setListCursor(cursor, offset);
+
     openList();
 
     up_key_state = 0;
@@ -159,6 +173,11 @@ void Axius::openList(uint8_t maxLines, uint8_t startRow) {
     requestDisplayUpdate();
     MAX_ITEMS_FIT_IN_SCREEN = maxLines;
     ITEMS_ROW_MARGIN = startRow;
+}
+
+void Axius::setListCursor(uint8_t cursor, uint8_t offset) {
+    ItemCursor = cursor;
+    listScrollOffset = offset;
 }
 
 void Axius::closeList() {
@@ -227,45 +246,63 @@ void Axius::setKeys(uint8_t Y_up, uint8_t Z_down, uint8_t X_ok) {
     pinMode(ok_key_pin, INPUT_PULLUP);
 }
 
-void Axius::updateKeys() { //вызывается каждый тик
-    int voltageUP = digitalRead(up_key_pin);
-    int voltageDOWN = digitalRead(down_key_pin);
-    int voltageOK = digitalRead(ok_key_pin);
+void Axius::updateKey(int voltage, uint8_t& state, uint32_t& pressedAt, uint32_t& lastRepeat, bool& repeatEvent, bool& repeated) {
+    if (voltage == LOW && state == 0) {
+        state = 1;
+        pressedAt = millis();
+        lastRepeat = millis();
+        repeatEvent = false;
+        repeated = false;
+    } else if (voltage == HIGH && state == 1) {
+        state = repeated ? 0 : 2;
+        repeatEvent = false;
+    } else if (voltage == LOW && state == 1) {
+        uint32_t heldTime = millis() - pressedAt;
 
+        if (heldTime >= HOLDTIME) {
+            uint32_t rampTime = 2000 - HOLDTIME;
+            uint32_t rampProgress = min(heldTime - HOLDTIME, rampTime);
+
+            uint32_t cooldown = MIN_HOLD_COOLDOWN - ((MIN_HOLD_COOLDOWN - MAX_HOLD_COOLDOWN) * rampProgress / rampTime);
+
+            if (millis() - lastRepeat >= cooldown) {
+                lastRepeat = millis();
+                repeatEvent = true;
+                repeated = true;
+            }
+        }
+    }
+};
+
+void Axius::updateKeys() {
     //0 - не нажата
     //1 - нажата и удерживается
     //2 - отпущена, но состояние еще не считано
 
-    if (voltageUP == LOW && up_key_state == 0) { //сейчас зажат, но в прошлом тике не был зажат
-      up_key_state = 1;
-    } else if (voltageUP == HIGH && up_key_state == 1) { //сейчас отпущен, но в прошлом тике был зажат
-      up_key_state = 2;
-    }
+    int voltageUP = digitalRead(up_key_pin);
+    int voltageDOWN = digitalRead(down_key_pin);
+    int voltageOK = digitalRead(ok_key_pin);
 
-    if (voltageDOWN == LOW && down_key_state == 0) {
-      down_key_state = 1;
-    } else if (voltageDOWN == HIGH && down_key_state == 1) {
-      down_key_state = 2;
-    }
-
-    if (voltageOK == LOW && ok_key_state == 0) {
-      ok_key_state = 1;
-    } else if (voltageOK == HIGH && ok_key_state == 1) {
-      ok_key_state = 2;
-    }
+    updateKey(voltageUP, up_key_state, up_key_pressed_at, up_key_last_repeat, up_key_repeat, up_key_repeated);
+    updateKey(voltageDOWN, down_key_state, down_key_pressed_at, down_key_last_repeat, down_key_repeat, down_key_repeated);
+    updateKey(voltageOK, ok_key_state, ok_key_pressed_at, ok_key_last_repeat, ok_key_repeat, ok_key_repeated);
 }
 
-bool Axius::isKeyPressed(KEYS key) { //тоже вызывается каждый тик
-    if ((key == KEYS::DOWN || key == KEYS::Z) && down_key_state == 2) {
-        down_key_state = 0;
+
+bool Axius::isKeyPressed(KEYS key) {
+    if ((key == KEYS::DOWN || key == KEYS::Z) && (down_key_state == 2 || down_key_repeat)) {
+        down_key_state = down_key_state == 2 ? 0 : down_key_state;
+        down_key_repeat = false;
         return true;
     }
-    if ((key == KEYS::UP || key == KEYS::Y) && up_key_state == 2) {
-        up_key_state = 0;
+    if ((key == KEYS::UP || key == KEYS::Y) && (up_key_state == 2 || up_key_repeat)) {
+        up_key_state = up_key_state == 2 ? 0 : up_key_state;
+        up_key_repeat = false;
         return true;
     }
-    if ((key == KEYS::OK || key == KEYS::X) && ok_key_state == 2) {
-        ok_key_state = 0;
+    if ((key == KEYS::OK || key == KEYS::X) && (ok_key_state == 2 || ok_key_repeat)) {
+        ok_key_state = ok_key_state == 2 ? 0 : ok_key_state;
+        ok_key_repeat = false;
         return true;
     }
     return false;
@@ -275,6 +312,10 @@ void Axius::resetKeys() {
     if (ok_key_state   == 2) ok_key_state = 0;
     if (up_key_state   == 2) up_key_state = 0;
     if (down_key_state == 2) down_key_state = 0;
+
+    ok_key_repeat = false;
+    up_key_repeat = false;
+    down_key_repeat = false;
 }
 
 

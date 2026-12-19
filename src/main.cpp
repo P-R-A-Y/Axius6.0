@@ -13,18 +13,18 @@ static ParameterDefinition shimmerParametersBuiltin[] = {
 #include "wifi_ap_scanner.h"
 WIFIScanner scanner(&axius, 0x0000); //TODO add device collector
 
-#include "wifi_beacon.h"
-WIFIBeacon beacon(&axius, 0x0001, &attack_module_); //TODO startup first, config later
-
-#include "flashlight.h"
-Flashlight flashlight(&axius, 0x0002); 
+#include "wifi_beaconS.h"
+WIFIBeaconS beaconS(&axius, 0x0001, &attack_module_); //TODO startup first, config later
 
 //default deauther
 
 //multiname beacon spam
 
+#include "flashlight.h"
+Flashlight flashlight(&axius, 0x0004); 
+
 #include "ir_remote.h"
-IrRemoteMod irremote(&axius, 0x0003); //TODO send commands by name, not by models
+IrRemote irremote(&axius, 0x0005); //TODO send commands by name, not by models
 
 //Ibutton hack
 
@@ -43,7 +43,7 @@ void setup() {
     axius.memory.initWrapperParameters(shimmerParametersBuiltin);
 
     axius.registerMode(&scanner);
-    axius.registerMode(&beacon);
+    axius.registerMode(&beaconS);
     axius.registerMode(&flashlight);
     axius.registerMode(&irremote);
     

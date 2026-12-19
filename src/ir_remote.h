@@ -110,9 +110,9 @@ bool sendButton(const ButtonEmulator& button) {
 // MODE
 // --------------------------------------------------
 
-class IrRemoteMod : public Mode {
+class IrRemote : public Mode {
 public:
-  IrRemoteMod(Axius* axiusInstance, uint16_t ID) : Mode(axiusInstance, ID) {
+  IrRemote(Axius* axiusInstance, uint16_t ID) : Mode(axiusInstance, ID) {
     pinMode(IR_SEND_PIN, OUTPUT);
     digitalWrite(IR_SEND_PIN, LOW);
     irsend.begin();

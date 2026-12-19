@@ -1,4 +1,5 @@
 
+//This class was fully writen by ChatGPT. idgaf
 #pragma once
 
 #include <Arduino.h>
@@ -68,37 +69,61 @@ public:
         return writeBytes(address, &value, 1);
     }
 
+    
     bool writeBytes(uint16_t address, const uint8_t* data, size_t length) {
         if (!isValidRange(address, length)) return false;
         if (length == 0) return true;
         if (data == nullptr) return false;
 
         size_t offset = 0;
+        uint8_t currentData[MAX_WRITE_SIZE];
 
         while (offset < length) {
             uint16_t currentAddress = address + offset;
 
             size_t pageRemaining = PAGE_SIZE - (currentAddress % PAGE_SIZE);
-
             size_t chunk = min(length - offset, min(pageRemaining, (size_t)MAX_WRITE_SIZE));
 
-            Wire.beginTransmission(deviceAddress);
-            Wire.write((uint8_t)(currentAddress >> 8));
-            Wire.write((uint8_t)(currentAddress & 0xFF));
-
-            size_t written = Wire.write(data + offset, chunk);
-
-            if (written != chunk) {
-                Wire.endTransmission();
+            if (!readBytes(currentAddress, currentData, chunk)) {
                 return false;
             }
 
-            if (Wire.endTransmission() != 0) {
-                return false;
-            }
+            size_t i = 0;
 
-            if (!waitReady()) {
-                return false;
+            while (i < chunk) {
+                while (i < chunk && currentData[i] == data[offset + i]) {
+                    i++;
+                }
+
+                if (i >= chunk) break;
+
+                size_t runStart = i;
+
+                while (i < chunk && currentData[i] != data[offset + i]) {
+                    i++;
+                }
+
+                size_t runLength = i - runStart;
+                uint16_t writeAddress = currentAddress + runStart;
+
+                Wire.beginTransmission(deviceAddress);
+                Wire.write((uint8_t)(writeAddress >> 8));
+                Wire.write((uint8_t)(writeAddress & 0xFF));
+
+                size_t written = Wire.write(data + offset + runStart, runLength);
+
+                if (written != runLength) {
+                    Wire.endTransmission();
+                    return false;
+                }
+
+                if (Wire.endTransmission() != 0) {
+                    return false;
+                }
+
+                if (!waitReady()) {
+                    return false;
+                }
             }
 
             offset += chunk;
@@ -106,6 +131,7 @@ public:
 
         return true;
     }
+
 
 private:
     uint8_t deviceAddress;

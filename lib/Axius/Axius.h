@@ -37,6 +37,7 @@ class Axius {
         void setAutoScreenUpdate(uint32_t everyXMillis) { screenUpdateTime = everyXMillis; };
         void endTick(); //end tick
         void setKeys(uint8_t Y_up, uint8_t Z_down, uint8_t X_ok);
+        void updateKey(int voltage, uint8_t &state, uint32_t &pressedAt, uint32_t &lastRepeat, bool &repeatEvent, bool &repeated);
         void updateKeys();
         bool isKeyPressed(KEYS key);
         void resetKeys(); //На случай если в данный момент нажатия не считываются. Чтобы при переходе на другой экран они не засчитывались с нулевой
@@ -56,6 +57,7 @@ class Axius {
         void requestDisplayUpdate() { updateRequested = true; lastScreenUpdate = millis(); };
         void openList();
         void openList(uint8_t maxLines, uint8_t startRow);
+        void setListCursor(uint8_t cursor, uint8_t offset);
         void closeList();
         void setDisplayingItems(const char* const params[], uint8_t count);
         void addListItem(const char* param);
@@ -77,6 +79,10 @@ class Axius {
         uint8_t scl, sda;
         uint8_t up_key_pin, down_key_pin, ok_key_pin;
         uint8_t up_key_state = 0, down_key_state = 0, ok_key_state = 0; // 0 - не нажат/отжат.   1 - нажат/удерживается.  2 - отпущен, готов к считыванию
+        uint32_t up_key_pressed_at = 0, down_key_pressed_at = 0, ok_key_pressed_at = 0;
+        uint32_t up_key_last_repeat = 0, down_key_last_repeat = 0, ok_key_last_repeat = 0;
+        bool up_key_repeat = false, down_key_repeat = false, ok_key_repeat = false;
+        bool up_key_repeated = false, down_key_repeated = false, ok_key_repeated = false;
 
         globalState currentState = globalState::FIRSTTICK;
         std::vector<Mode*> modes;
@@ -100,6 +106,8 @@ class Axius {
         //constants
         const uint8_t ROW_HEIGHT = 8;
         const uint8_t COLUMN_TOP_SHIFT = 20;
+        const uint32_t HOLDTIME = 350;
+        const uint32_t MAX_HOLD_COOLDOWN = 50, MIN_HOLD_COOLDOWN = 200;
 
         //prebuilt modes
         About aboutMode;

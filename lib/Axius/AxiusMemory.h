@@ -1,3 +1,4 @@
+//100% human code
 #include "EEPROM24C256.h"
 
 #ifndef Memory_h
@@ -124,7 +125,7 @@ public:
     bool isBlank() {
         uint8_t buffer[sizeof(SIGNATURE)];
         if (!eeprom.readBytes(METADATA_START, buffer, sizeof(buffer))) {
-            return false; //read error
+            return false; //read error 
         }
         /*Serial.println("comp");
         for (uint8_t i = 0; i < sizeof(SIGNATURE); i++) {
@@ -167,6 +168,8 @@ public:
     }
 
     bool setParameter(const char* name, void* input, uint16_t inputSize) {
+        Serial.print("set ");
+        Serial.println(name);
         int index = -1;
         for (uint8_t i = 0; i < parameterCount; i++) {
             if (memcmp(memoryMap[i].name, name, min(strlen(name), (size_t)18)) == 0) {
@@ -174,12 +177,16 @@ public:
                 break;
             }
         }
+        Serial.println(1);
         if (index < 0) return false;
+        Serial.println(2);
 
         MemoryIndex& info = memoryMap[index];
         if (inputSize < info.valueSize) return false;
+        Serial.println(3);
 
         memcpy(parameters[index].value, input, inputSize);
+        Serial.println(4);
 
         return eeprom.writeBytes(info.valueAddress, (uint8_t*)input, inputSize);   
     }
@@ -239,7 +246,7 @@ private:
         return true;
     }
 
-    void mapParametersFromEEPROM() { //TODO
+    void mapParametersFromEEPROM() {
         // защита от повторного вызова, не исключающая этот вызов
         if (parameters != nullptr) {
             for (uint16_t i = 0; i < parameterCount; i++) {
@@ -258,12 +265,15 @@ private:
         //coreParameterCount_onEEPROM = 0;    
         //wrapperParameterCount_onEEPROM = 0;
 
+        //TODO разобраться в этом фрагменте
         //------------------
-        
         // считаем полное количество параметров, предполагая, что будут мертвые параметры на EEPROM и/или новые параметры, которых еще нет в EEPROM
-        parameterCount = max(coreParameterCount_onEEPROM, coreParameterCount) + max(wrapperParameterCount_onEEPROM, wrapperParameterCount);
+        parameterCount = max(coreParameterCount_onEEPROM, coreParameterCount) + max(wrapperParameterCount_onEEPROM, wrapperParameterCount);// а нахуя оно вообще нужно?
 
         if (parameterCount == 0) return;
+
+        parameterCount = 0; // это же вроди как счетчик для добавления параметров в memoryMap
+        //--------------------------
 
         memoryMap = new MemoryIndex[MAX_PARAMETER_COUNT]; //ИСПРАВЛЕНО! IMPORTANT TODO: нужно расширить размер до (параметры которые ожидает прошивка + параметры которые есть на EEPROM, но которые не ожидаются прошивкой)
         parameters = new MemoryParameter[MAX_PARAMETER_COUNT];
@@ -400,13 +410,15 @@ private:
         // Загружаем содержимое параметров с флагом LOAD_ON_STARTUP.
         for (uint8_t i = 0; i < parameterCount; i++) {
             if (isDead(memoryMap[i].flags)) continue;
-            /*Serial.println("------------------");
-            Serial.println(memoryMap[i].name);
-            Serial.println(shouldLoadOnStartup(memoryMap[i].flags));
-            Serial.println(memoryMap[i].flags);*/
+            //Serial.println("------------------");
+            //Serial.println(memoryMap[i].name);
+            //Serial.println(shouldLoadOnStartup(memoryMap[i].flags));
+            //Serial.println(memoryMap[i].flags);
             if (shouldLoadOnStartup(memoryMap[i].flags)) {
                 loadParameter(i); // игнорируем ошибку считывания
+                //Serial.println(r);
             }
+            //Serial.println((uint8_t) parameters[i].value);
         }
     }
 
@@ -599,6 +611,18 @@ private:
         },
         {
             "test.value",
+            MemoryType::UINT8,
+            new const uint8_t(0),
+            1, 0, 0, true, LOAD_ON_STARTUP
+        },
+        {
+            "menu.cursor",
+            MemoryType::UINT8,
+            new const uint8_t(0),
+            1, 0, 0, true, LOAD_ON_STARTUP
+        },
+        {
+            "menu.offset",
             MemoryType::UINT8,
             new const uint8_t(0),
             1, 0, 0, true, LOAD_ON_STARTUP

@@ -1,5 +1,5 @@
-#ifndef beacon_h
-#define beacon_h
+#ifndef beaconS_h
+#define beaconS_h
 
 #include <mode_base.h>
 #include <Tools.h>
@@ -8,9 +8,9 @@
 extern const uint8_t ssidCount;
 extern const char* ssidPack[];
 
-class WIFIBeacon : public Mode {
+class WIFIBeaconS : public Mode {
 public:
-    WIFIBeacon(Axius* axiusInstance, uint16_t ID, wifi_attacks* attack_module_) : Mode(axiusInstance, ID) {
+    WIFIBeaconS(Axius* axiusInstance, uint16_t ID, wifi_attacks* attack_module_) : Mode(axiusInstance, ID) {
         attack_module = attack_module_;
     };
 
