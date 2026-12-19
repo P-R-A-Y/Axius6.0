@@ -66,7 +66,7 @@ void WIFIBeaconS::tick() {
             axius->requestDisplayUpdate();
 
             if (exitscreen) {
-                attack_module->stop_singlenamewifispam();
+                attack_module->stop_wifispam();
                 state = State::PICK_NAMEPACK;
                 axius->tomenu();
             } else {

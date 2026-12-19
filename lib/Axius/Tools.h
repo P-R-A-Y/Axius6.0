@@ -67,6 +67,21 @@ public:
         return result;
     }
 
+    static void copyCStringFromPROGMEM(const char* source, char* destination, size_t destinationSize) {
+        for (size_t i = 0; i < destinationSize - 1; i++) {
+            char c = pgm_read_byte(source + i);
+
+            destination[i] = c;
+
+            if (c == '\0') {
+                return;
+            }
+        }
+
+        destination[destinationSize - 1] = '\0';
+    }
+
+    [[deprecated]]
     static void readPROGMEMCString(const char* str, char* buffer, size_t bufferSize) {
         size_t i = 0;
 
